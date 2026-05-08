@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IRONFORM - Custom Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:ital,wght@0,400;0,700;1,400&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --panel-bg: #161616;
+            --accent-orange: #ff6a00;
+            --accent-green: #39ff14;
+            --text-main: #f0f0f0;
+            --text-muted: #888;
+            --danger: #ff3333;
+            --info: #00aaff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Barlow', sans-serif;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1, h2, h3 { font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #333;
+        }
+        .logo { font-size: 3rem; color: var(--text-main); }
+        .logo span { color: var(--accent-orange); }
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 10px;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+        .stats span { color: var(--text-main); font-weight: bold; }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            background: #222;
+            color: var(--text-main);
+            border: 1px solid #444;
+            padding: 8px 12px;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: 0.2s;
+        }
+        button:hover { border-color: var(--accent-orange); color: var(--accent-orange); }
+
+        /* Nutrition Panel */
+        .nutrition-panel {
+            background: var(--panel-bg);
+            border-left: 4px solid var(--accent-orange);
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+        .nutrition-panel h3 { color: var(--accent-orange); font-size: 1.5rem; margin-bottom: 10px; }
+        .nutrition-panel ul { list-style: none; margin-left: 10px; margin-bottom: 10px; }
+        .nutrition-panel li { margin-bottom: 5px; font-size: 0.95rem; }
+        .nutrition-panel li::before { content: "• "; color: var(--accent-orange); }
+        .nutrition-panel blockquote { border-left: 2px solid #444; padding-left: 10px; color: var(--text-muted); margin: 5px 0 15px 0; font-size: 0.9rem;}
+        .daily-habits { background: rgba(57,255,20,0.1); border: 1px solid var(--accent-green); padding: 10px; border-radius: 4px; margin-bottom: 10px; }
+        .daily-habits h4 { color: var(--accent-green); margin-bottom: 5px; font-family: 'Bebas Neue'; letter-spacing: 1px;}
+
+        /* Schedule Strip */
+        .schedule {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .day-box {
+            flex: 1;
+            min-width: 80px;
+            background: var(--panel-bg);
+            border: 2px solid #333;
+            border-radius: 4px;
+            text-align: center;
+            padding: 10px 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .day-box.active { border-color: var(--accent-orange); box-shadow: 0 0 10px rgba(255,106,0,0.3); }
+        .day-box.completed { border-color: var(--accent-green); box-shadow: 0 0 10px rgba(57,255,20,0.2); }
+        .day-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; }
+        .day-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; }
+
+        /* Workout Interface */
+        .workout-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .workout-header h2 { font-size: 2rem; color: var(--accent-orange); }
+        .progress-text { font-family: 'Barlow Condensed'; font-size: 1.2rem; }
+        .progress-bar { height: 4px; background: #333; border-radius: 2px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--accent-green); width: 0%; transition: width 0.3s; }
+
+        /* Exercise Cards */
+        .exercise-list { display: flex; flex-direction: column; gap: 15px; }
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: 0.3s;
+        }
+        .card.done { border-color: var(--accent-green); box-shadow: 0 0 10px rgba(57,255,20,0.1); opacity: 0.8;}
+        
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .card-title { font-family: 'Bebas Neue'; font-size: 1.5rem; }
+        .card-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 5px; }
+        
+        .pill { padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+        .pill-goal { background: rgba(255,106,0,0.2); color: var(--accent-orange); }
+        .pill-watch { background: rgba(255,51,51,0.2); color: var(--danger); text-decoration: none; display: inline-flex; align-items: center; gap: 4px;}
+        .pill-watch:hover { background: var(--danger); color: white; }
+
+        .motivation { 
+            font-style: italic; 
+            color: #ccc; 
+            font-size: 0.9rem; 
+            margin-top: 5px;
+            border-left: 2px solid var(--accent-green);
+            padding-left: 8px;
+        }
+
+        .card-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #0f0f0f;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 5px;
+        }
+        .inputs { display: flex; gap: 10px; }
+        .input-group { display: flex; flex-direction: column; }
+        .input-group label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px;}
+        .input-group input { 
+            width: 60px; background: #222; border: 1px solid #444; color: white; 
+            padding: 5px; text-align: center; border-radius: 4px; font-family: 'Barlow';
+        }
+        .input-group input:focus { outline: none; border-color: var(--accent-orange); }
+        
+        .btn-done {
+            background: transparent; border: 2px solid #444; color: #444;
+            width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; cursor: pointer; transition: 0.3s;
+        }
+        .card.done .btn-done { background: var(--accent-green); border-color: var(--accent-green); color: black; }
+
+        /* Timer */
+        .timer-panel {
+            position: fixed; bottom: 20px; right: 20px;
+            background: var(--panel-bg); border: 2px solid #333; border-radius: 8px;
+            padding: 15px; display: flex; flex-direction: column; align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5); z-index: 100;
+        }
+        .timer-display { position: relative; width: 80px; height: 80px; margin-bottom: 10px; }
+        .timer-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+        .timer-circle-bg { fill: none; stroke: #333; stroke-width: 6; }
+        .timer-circle { fill: none; stroke: var(--accent-orange); stroke-width: 6; stroke-dasharray: 226; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+        .timer-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Bebas Neue'; font-size: 1.5rem; }
+        .timer-controls { display: flex; gap: 5px; }
+        .timer-controls button { font-size: 0.8rem; padding: 4px 8px; }
+
+        /* Toast */
+        #toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #222; color: white; padding: 10px 20px; border-radius: 4px;
+            font-family: 'Barlow Condensed'; font-size: 1.1rem; border-left: 4px solid var(--info);
+            opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 200;
+        }
+
+        .banner {
+            background: var(--accent-green); color: black; text-align: center; font-family: 'Bebas Neue';
+            font-size: 2rem; padding: 10px; border-radius: 4px; margin-top: 20px; display: none;
+            box-shadow: 0 0 20px rgba(57,255,20,0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">IRON<span>FORM</span></div>
+        <div class="stats">
+            <div>Tracker: <span>Active</span></div>
+            <div>Workouts Done: <span id="workoutsDone">0</span></div>
+        </div>
+        <div style="font-size: 0.8rem; color: #666; margin-top: 5px;">Last Saved: <span id="lastSaved">Never</span></div>
+    </header>
+
+    <div class="controls">
+        <button onclick="saveBackup()">💾 Save Backup</button>
+        <button onclick="document.getElementById('fileInput').click()">📂 Load Backup</button>
+        <input type="file" id="fileInput" style="display:none" accept=".json" onchange="loadBackup(event)">
+        <button onclick="resetAll()" style="border-color: #ff3333; color: #ff3333;">🗑️ Reset All</button>
+    </div>
+
+    <div class="nutrition-panel">
+        <div class="daily-habits">
+            <h4>Tägliche Gewohnheiten</h4>
+            <p><strong>👟 Schritte:</strong> 8,000 - 10,000 täglich</p>
+            <p><strong>💊 Ergänzung:</strong> 5g Creatine Monohydrate</p>
+        </div>
+        
+        <h3>Ernährungsplan (2250 kcal - Erhaltung)</h3>
+        <ul>
+            <li><strong>Protein-Shake / Süße Mahlzeit:</strong> 1 Messlöffel Whey Protein + 50g Cerelac + 50g gemischte Nüsse + 1 Banane</li>
+            <li><strong>Hauptproteinquelle:</strong> 300g Hähnchenbrust (gekocht oder gegrillt), rotes Fleisch, Tikka oder Fisch</li>
+            <li><strong>Kohlenhydrate:</strong> 450g Reis (ohne Öl gekocht)</li>
+        </ul>
+        <blockquote>Steigerungshinweis: Erhöhe deine Reiszufuhr jede Woche um 50g, bis du insgesamt 1200g erreichst.</blockquote>
+        <ul>
+            <li><strong>Gemüse & gesunde Fette:</strong> Gemüse und Salat zu deinen Mahlzeiten + 1 Esslöffel Olivenöl</li>
+            <li><strong>Zusatz:</strong> 1 Stück Obst</li>
+        </ul>
+        <h4 style="color: var(--accent-orange); margin: 10px 0 5px 0; font-family: 'Bebas Neue'; font-size: 1.2rem;">"Freie" Lebensmittel (in Maßen genießen)</h4>
+        <ul>
+            <li>Eingelegtes Gemüse (Torshi), Eingelegte Paprika und Knoblauch</li>
+            <li>Diet Cola / Diet Pepsi</li>
+            <li>Kochhinweis: Du kannst kalorienfreies Kochspray verwenden.</li>
+        </ul>
+    </div>
+
+    <section class="schedule" id="scheduleStrip"></section>
+
+    <section id="workoutInterface" style="display:none;">
+        <div class="workout-header">
+            <h2 id="workoutName">Workout Name</h2>
+            <div class="progress-text"><span id="exDone">0</span> / <span id="exTotal">0</span> Done</div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="exercise-list" id="exerciseList"></div>
+        <div class="banner" id="completionBanner">WORKOUT COMPLETE! 💪</div>
+    </section>
+
+    <div class="timer-panel">
+        <div class="timer-display">
+            <svg class="timer-svg" viewBox="0 0 80 80">
+                <circle class="timer-circle-bg" cx="40" cy="40" r="36"></circle>
+                <circle class="timer-circle" id="timerRing" cx="40" cy="40" r="36"></circle>
+            </svg>
+            <div class="timer-text" id="timerText">90</div>
+        </div>
+        <div class="timer-controls">
+            <button onclick="startTimer()">Start</button>
+            <button onclick="pauseTimer()">Pause</button>
+            <button onclick="resetTimer()">Reset</button>
+        </div>
+    </div>
+
+    <div id="toast">Message</div>
+
+    <script>
+        const STORAGE_KEY = 'ironform_custom_tracker_v1';
+        const DEFAULT_REST = 90;
+        
+        // App Data Structure
+        const dbTemplate = {
+            workoutsDone: 0,
+            activeDay: 1,
+            lastSaved: null,
+            days: [
+                { id: 1, name: "Day 1", type: "Workout A", completed: false, data: [] },
+                { id: 2, name: "Day 2", type: "Workout B", completed: false, data: [] },
+                { id: 3, name: "Day 3", type: "Rest", completed: false, data: [] },
+                { id: 4, name: "Day 4", type: "Workout A", completed: false, data: [] },
+                { id: 5, name: "Day 5", type: "Workout B", completed: false, data: [] },
+                { id: 6, name: "Day 6", type: "Rest", completed: false, data: [] },
+                { id: 7, name: "Day 7", type: "Workout A", completed: false, data: [] }, // Loops back to A to keep the 2-on 1-off flow
+            ]
+        };
+
+        const workouts = {
+            "Workout A": [
+                { name: "Lat Pull Down", sets: "2", reps: "5-11", goal: "Back Width", url: "https://youtube.com/shorts/51ql2-2kLfA?si=XjrWCNfia57vaxrA", mot: "Zieh durch! Spüre den Lats!" },
+                { name: "Barbell RDL", sets: "3", reps: "5-11", goal: "Hamstrings & Glutes", url: "https://youtube.com/shorts/5rIqP63yWFg?si=9sI5oQ1s7MeiQchT", mot: "Hüfte nach hinten! Kontrolliere das Gewicht." },
+                { name: "Chest Supported Dumbbell Row", sets: "2", reps: "5-11", goal: "Back Thickness", url: "https://youtube.com/shorts/VAZziysgKb0?si=aDSmWOFxeehsiXqc", mot: "Für einen massiven Rücken!" },
+                { name: "Seated Leg Curl", sets: "3", reps: "5-11", goal: "Hamstrings", url: "https://youtube.com/shorts/Y3_BZbX4epo?si=sbZMzqW7YExAR1dl", mot: "Fokussiere dich auf den Muskel!" },
+                { name: "Leg Extension", sets: "3", reps: "5-11", goal: "Quads", url: "https://youtube.com/shorts/ztNBgrGy6FQ?si=jW1XohYR6TFFwbY-", mot: "Lass die Beine brennen!" },
+                { name: "Calves Leg Press", sets: "3", reps: "10-20", goal: "Calves", url: "https://youtube.com/shorts/xK6DoHBXTdw?si=rUspjl_f2Jja-0eG", mot: "Voller Bewegungsumfang! Spüre die Dehnung." }
+            ],
+            "Workout B": [
+                { name: "Machine Shoulder Press", sets: "3", reps: "4-10", goal: "Front Delts", url: "https://youtube.com/shorts/wc0BUDVgN88?si=pQ0HAMTi4H66QFwT", mot: "Drück es nach oben! Schultern aus Stahl." },
+                { name: "Supported V Bar Push Down", sets: "3", reps: "5-11", goal: "Triceps", url: "https://youtube.com/shorts/BMWmOqI0yrk?si=6GDXLa_34siNc6Fu", mot: "Spüre den Trizeps brennen!" },
+                { name: "Upright Smith Bar Row", sets: "2", reps: "5-11", goal: "Side Delts / Traps", url: "https://youtube.com/shorts/J4rX-lUrPT4?si=RaaxPN5X7W0QGIee", mot: "Bleib kontrolliert und stabil!" },
+                { name: "Incline Dumbbell Bench Press", sets: "3", reps: "5-11", goal: "Upper Chest", url: "https://youtube.com/shorts/ou6s32mJgjU?si=CVlcNBVOYh5FyNf5", mot: "Brust raus! Kontrollierte Wiederholungen." },
+                { name: "Bayesian Cable Curl", sets: "3", reps: "4-10", goal: "Biceps", url: "https://youtube.com/shorts/BaSd7C58L3o?si=WpKzId_YIL5m0oTT", mot: "Hol dir den ultimativen Pump!" },
+                { name: "High Cable Fly", sets: "2", reps: "5-11", goal: "Lower Chest", url: "https://youtube.com/shorts/T0fmummgFwk?si=Qgi4g_RdRbD7oK7E", mot: "Gute Dehnung, starke Kontraktion!" },
+                { name: "Abs Cable Crunch", sets: "3", reps: "10-16", goal: "Core", url: "https://youtube.com/shorts/dkGwcfo9zto?si=QOLG4ERLN4QGHm3q", mot: "Spann den Bauch an! Arbeite hart." }
+            ]
+        };
+
+        let appData = null;
+        
+        // Timer State
+        let timerInterval;
+        let timeLeft = DEFAULT_REST;
+        let isTimerRunning = false;
+
+        // Init
+        function init() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                appData = JSON.parse(saved);
+            } else {
+                appData = JSON.parse(JSON.stringify(dbTemplate));
+                initWorkoutData();
+            }
+            updateUI();
+        }
+
+        function initWorkoutData() {
+            appData.days.forEach(day => {
+                if (day.type !== "Rest") {
+                    day.data = workouts[day.type].map(ex => ({
+                        done: false, setsDone: "", repsDone: ""
+                    }));
+                }
+            });
+        }
+
+        function saveData() {
+            appData.lastSaved = new Date().toLocaleString();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            document.getElementById('lastSaved').innerText = appData.lastSaved;
+        }
+
+        function showToast(msg, type = "info") {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.borderColor = type === "success" ? "var(--accent-green)" : (type === "error" ? "var(--danger)" : "var(--info)");
+            toast.style.opacity = 1;
+            setTimeout(() => toast.style.opacity = 0, 3000);
+        }
+
+        function updateUI() {
+            document.getElementById('workoutsDone').innerText = appData.workoutsDone;
+            document.getElementById('lastSaved').innerText = appData.lastSaved || "Never";
+            renderSchedule();
+            if (appData.activeDay) {
+                renderWorkout(appData.activeDay);
+            }
+        }
+
+        function renderSchedule() {
+            const strip = document.getElementById('scheduleStrip');
+            strip.innerHTML = '';
+            appData.days.forEach(day => {
+                const box = document.createElement('div');
+                box.className = `day-box ${appData.activeDay === day.id ? 'active' : ''} ${day.completed ? 'completed' : ''}`;
+                box.onclick = () => { appData.activeDay = day.id; saveData(); updateUI(); };
+                box.innerHTML = `<div class="day-name">${day.name}</div><div class="day-label">${day.type}</div>`;
+                strip.appendChild(box);
+            });
+        }
+
+        function renderWorkout(dayId) {
+            const day = appData.days.find(d => d.id === dayId);
+            const interface = document.getElementById('workoutInterface');
+            
+            if (day.type === "Rest") {
+                interface.style.display = "block";
+                document.getElementById('workoutName').innerText = "Rest Day";
+                document.getElementById('exerciseList').innerHTML = `
+                    <div style='text-align:center; padding: 20px; background: #111; border-radius: 8px; border: 1px solid #333;'>
+                        <h3 style='color: var(--accent-green); margin-bottom: 10px;'>Active Recovery</h3>
+                        <p style='color:#ccc; font-size: 1.1rem;'>Erholung ist der Ort, an dem das Wachstum stattfindet!</p>
+                        <ul style='list-style: none; margin-top: 15px; color: var(--accent-orange);'>
+                            <li>✔️ 8k - 10k Schritte</li>
+                            <li>✔️ 5g Creatine Monohydrate</li>
+                        </ul>
+                    </div>
+                `;
+                document.getElementById('exDone').innerText = "0";
+                document.getElementById('exTotal').innerText = "0";
+                document.getElementById('progressFill').style.width = "100%";
+                document.getElementById('completionBanner').style.display = "none";
+                return;
+            }
+
+            interface.style.display = "block";
+            document.getElementById('workoutName').innerText = day.type;
+            const exList = document.getElementById('exerciseList');
+            exList.innerHTML = '';
+
+            const templateData = workouts[day.type];
+            const currentData = day.data;
+
+            let completedCount = 0;
+
+            templateData.forEach((ex, index) => {
+                const isDone = currentData[index].done;
+                if (isDone) completedCount++;
+
+                const card = document.createElement('div');
+                card.className = `card ${isDone ? 'done' : ''}`;
+                card.innerHTML = `
+                    <div class="card-top">
+                        <div>
+                            <div class="card-title">${index + 1}. ${ex.name}</div>
+                            <div class="card-meta">
+                                <span class="pill pill-goal">${ex.sets} Sets x ${ex.reps} | ${ex.goal}</span>
+                                <a href="${ex.url}" target="_blank" class="pill pill-watch">🎥 Watch</a>
+                            </div>
+                            <div class="motivation">Motivation: ${ex.mot}</div>
+                        </div>
+                    </div>
+                    <div class="card-controls">
+                        <div class="inputs">
+                            <div class="input-group">
+                                <label>Sets</label>
+                                <input type="number" value="${currentData[index].setsDone}" onchange="updateEx(${dayId}, ${index}, 'sets', this.value)">
+                            </div>
+                            <div class="input-group">
+                                <label>Reps</label>
+                                <input type="number" value="${currentData[index].repsDone}" onchange="updateEx(${dayId}, ${index}, 'reps', this.value)">
+                            </div>
+                        </div>
+                        <button class="btn-done" onclick="toggleDone(${dayId}, ${index})">${isDone ? '✓' : ''}</button>
+                    </div>
+                `;
+                exList.appendChild(card);
+            });
+
+            const total = templateData.length;
+            document.getElementById('exDone').innerText = completedCount;
+            document.getElementById('exTotal').innerText = total;
+            document.getElementById('progressFill').style.width = `${(completedCount / total) * 100}%`;
+
+            const banner = document.getElementById('completionBanner');
+            if (completedCount === total && total > 0) {
+                if (!day.completed) {
+                    day.completed = true;
+                    appData.workoutsDone++;
+                    saveData();
+                    renderSchedule();
+                    document.getElementById('workoutsDone').innerText = appData.workoutsDone;
+                }
+                banner.style.display = "block";
+            } else {
+                if (day.completed) {
+                    day.completed = false;
+                    appData.workoutsDone--;
+                    saveData();
+                    renderSchedule();
+                    document.getElementById('workoutsDone').innerText = appData.workoutsDone;
+                }
+                banner.style.display = "none";
+            }
+        }
+
+        window.updateEx = function(dayId, exIndex, field, value) {
+            const day = appData.days.find(d => d.id === dayId);
+            if (field === 'sets') day.data[exIndex].setsDone = value;
+            if (field === 'reps') day.data[exIndex].repsDone = value;
+            saveData();
+        };
+
+        window.toggleDone = function(dayId, exIndex) {
+            const day = appData.days.find(d => d.id === dayId);
+            day.data[exIndex].done = !day.data[exIndex].done;
+            if(day.data[exIndex].done) {
+                resetTimer();
+                startTimer();
+            }
+            saveData();
+            updateUI();
+        };
+
+        // Storage Functions
+        window.saveBackup = function() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href",     dataStr     );
+            const date = new Date().toISOString().split('T')[0];
+            dlAnchorElem.setAttribute("download", `ironform-custom-backup-${date}.json`);
+            dlAnchorElem.click();
+            showToast("Backup Saved!", "success");
+        };
+
+        window.loadBackup = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const loaded = JSON.parse(e.target.result);
+                    appData = loaded;
+                    saveData();
+                    updateUI();
+                    showToast("Backup Loaded Successfully!", "success");
+                } catch (err) {
+                    showToast("Error loading file.", "error");
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        window.resetAll = function() {
+            if(confirm("Are you sure you want to delete all progress? This cannot be undone.")) {
+                localStorage.removeItem(STORAGE_KEY);
+                init();
+                showToast("Data Reset.", "success");
+            }
+        };
+
+        // Timer Functions
+        function updateTimerRing() {
+            const circle = document.getElementById('timerRing');
+            const circumference = 226; // 2 * pi * 36
+            const offset = circumference - (timeLeft / DEFAULT_REST) * circumference;
+            circle.style.strokeDashoffset = offset;
+            
+            if (timeLeft <= 20 && timeLeft > 0) circle.style.stroke = "var(--accent-orange)";
+            else if (timeLeft === 0) circle.style.stroke = "var(--danger)";
+            else circle.style.stroke = "var(--accent-green)";
+        }
+
+        window.startTimer = function() {
+            if (isTimerRunning) return;
+            if (timeLeft === 0) timeLeft = DEFAULT_REST;
+            isTimerRunning = true;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerText').innerText = timeLeft;
+                updateTimerRing();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    isTimerRunning = false;
+                    showToast("Rest Complete! Back to work.", "info");
+                }
+            }, 1000);
+        };
+
+        window.pauseTimer = function() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+        };
+
+        window.resetTimer = function() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timeLeft = DEFAULT_REST;
+            document.getElementById('timerText').innerText = timeLeft;
+            updateTimerRing();
+        };
+
+        // Boot
+        init();
+    </script>
+</body>
+</html>
